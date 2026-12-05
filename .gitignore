@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 logs/
 data/*.tmp
+*.exe
+*.dll
+*.obj
+*.pdb
+*.build
