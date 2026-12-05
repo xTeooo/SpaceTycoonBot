@@ -1,0 +1,14 @@
+{
+  "path": "",
+  "macro": "",
+  "record_binding": "F5",
+  "play_binding": "F6",
+  "playback_repeat": 1,
+  "playback_times": 5,
+  "sensitivity": {
+    "SENS_RECORDED_H": 17.0,
+    "SENS_RECORDED_V": 17.0,
+    "SENS_USER_H": 17.0,
+    "SENS_USER_V": 17.0
+  }
+}

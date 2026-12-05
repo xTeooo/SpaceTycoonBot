@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ST Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@560;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"/>
+<style>
+  :root {
+    --bg: #070b16;
+    --panel: #10182a;
+    --topbar: #0b1222;
+    --border: #243044;
+    --accent: #8eb7ff;
+    --accent-dim: rgba(142,183,255,.16);
+    --green: #5dcca0;
+    --red: #e07a86;
+    --text: #e7ecf7;
+    --muted: #8b97b3;
+    --field: #0d1526;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+  * { scrollbar-width: thin; scrollbar-color: #31405c var(--bg); }
+  button, select, input { font-family: inherit; }
+  button { cursor: pointer; }
+  #topbar-app, #topbar-run {
+    position: fixed; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; gap: 0;
+    padding: 0 16px;
+  }
+  #topbar-app { top: 0; height: 52px; background: var(--topbar); border-bottom: 1px solid var(--border); overflow: visible; }
+  #topbar-run { top: 52px; height: 46px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  body.tab-recorder #topbar-run, body.tab-recorder #page-run,
+  body.tab-modules #topbar-run, body.tab-modules #page-run { display: none; }
+  body.tab-recorder #page-recorder { display: flex; }
+  body.tab-modules #page-modules { display: block; }
+  #page-modules {
+    display: none; position: fixed; top: 52px; left: 0; right: 0; bottom: 0;
+    overflow: auto; padding: 18px 24px 28px;
+  }
+  .mod-wrap { display: flex; flex-direction: column; gap: 16px; max-width: 1180px; }
+  .mod-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  #mod-btn-start {
+    height: 36px; padding: 0 18px; border: none; border-radius: 8px;
+    background: var(--green); color: #062018; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  #mod-btn-start.stop { background: var(--red); color: #2a0c12; }
+  #mod-btn-start svg { width: 14px; height: 14px; }
+  .mod-status-pill {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--field); color: var(--text); font-size: 12px; font-weight: 600;
+  }
+  .mod-status-pill.err { border-color: var(--red); color: var(--red); }
+  .mod-status-pill.ok { border-color: var(--green); color: var(--green); }
+  .mod-timing { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mod-timing label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .mod-timing input {
+    width: 72px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--field); color: var(--text); padding: 0 8px; font-size: 12px; font-weight: 600;
+  }
+  .mod-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 900px) { .mod-grid { grid-template-columns: 1fr; } }
+  .mod-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .mod-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mod-card-title { font-size: 13px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); }
+  .mod-lock-badge {
+    padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .5px;
+    background: var(--field); color: var(--muted); border: 1px solid var(--border);
+  }
+  .mod-lock-badge.locked { background: rgba(224,122,134,.16); color: var(--red); border-color: var(--red); }
+  .mod-lock-badge.unlocked { background: rgba(93,204,160,.15); color: var(--green); border-color: var(--green); }
+  .mod-field { display: flex; flex-direction: column; gap: 6px; }
+  .mod-field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .mod-field select, .mod-field input {
+    height: 36px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--field); color: var(--text); padding: 0 10px; font-size: 13px; font-weight: 600;
+  }
+  .mod-field select:focus, .mod-field input:focus { border-color: var(--accent); outline: none; }
+  .mod-qrow { display: flex; align-items: center; gap: 8px; }
+  .mod-qrow input { width: 88px; }
+  .mod-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mod-presets button {
+    height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--field); color: var(--muted); font-size: 11px; font-weight: 700;
+  }
+  .mod-presets button:hover { border-color: var(--accent); color: var(--accent); }
+  .mod-live {
+    margin-top: auto; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--field); display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+  }
+  .mod-live-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mod-live-name { font-weight: 700; color: var(--text); }
+  .mod-live-qual { font-weight: 700; color: var(--accent); }
+  .mod-live-sub { font-size: 11px; color: var(--muted); }
+  .mod-live.match { border-color: var(--green); }
+  .mod-live.match .mod-live-qual { color: var(--green); }
+  .brand { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; padding-right: 14px; }
+  .brand b { font-family: Outfit, "Segoe UI", sans-serif; font-size: 18px; letter-spacing: .3px; color: #b9dcff; font-weight: 700; }
+  .brand span { font-family: Outfit, "Segoe UI", sans-serif; font-size: 18px; font-weight: 560; color: #f4f7ff; }
+  .sep { width: 1px; height: 26px; background: var(--border); margin: 0 12px; flex-shrink: 0; }
+  .app-tabs { display: flex; gap: 4px; flex-shrink: 0; }
+  .app-tab {
+    height: 34px; padding: 0 16px; border: none; border-radius: 8px; background: transparent;
+    color: var(--muted); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px;
+  }
+  .app-tab svg { width: 15px; height: 15px; }
+  .app-tab.active { background: var(--accent-dim); color: var(--accent); }
+  .app-tab:hover { color: var(--text); }
+  .spacer { flex: 1; min-width: 8px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--border);
+    background: #182236; color: var(--muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn.active, .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  select.field, .rec-control, .rec-menu-btn {
+    height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--field); color: var(--text);
+  }
+  select.field { padding: 0 10px; font-size: 13px; font-weight: 500; }
+  select.field:focus, select.field:hover { border-color: var(--accent); outline: none; }
+  #btn-start {
+    height: 34px; padding: 0 16px; border: none; border-radius: 8px; background: var(--green); color: #062018;
+    font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #btn-start.stop { background: var(--red); color: #2a0c12; }
+  #btn-start svg { width: 14px; height: 14px; }
+  .topbar-toggles { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .tog {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--field);
+    color: var(--muted); display: flex; align-items: center; justify-content: center;
+  }
+  .tog svg { width: 16px; height: 16px; }
+  .tog.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .tog:hover { border-color: var(--accent); color: var(--text); }
+  #btn-areas {
+    height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--field);
+    color: var(--text); font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+  }
+  #btn-areas svg { width: 15px; height: 15px; }
+  #btn-areas:hover, #btn-areas.open { border-color: var(--accent); color: var(--accent); }
+  .shard-field {
+    height: 34px; display: flex; align-items: center; gap: 8px; margin-left: 8px;
+    padding: 0 10px 0 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--field); color: var(--muted); font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .shard-field input {
+    width: 148px; border: none; background: transparent; color: var(--text);
+    font-size: 13px; font-weight: 700; outline: none;
+  }
+  .shard-field:focus-within { border-color: var(--accent); color: var(--accent); }
+  #area-pop {
+    position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+    background: rgba(4, 8, 16, .62);
+  }
+  #area-pop.show { display: flex; }
+  .area-card {
+    width: min(760px, calc(100% - 32px)); background: #10182a; border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 18px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.45);
+  }
+  .area-card h2 { font-size: 16px; font-weight: 700; }
+  .area-card .sub { margin: 4px 0 14px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .area-table { width: 100%; border-collapse: collapse; }
+  .area-table th, .area-table td { text-align: center; padding: 8px 4px; }
+  .area-table th { font-size: 12px; font-weight: 700; color: var(--text); }
+  .area-table td.lbl { text-align: left; color: var(--muted); font-size: 12px; font-weight: 700; width: 88px; }
+  .area-table input { width: 16px; height: 16px; accent-color: #8eb7ff; }
+  .area-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+  #page-run { position: fixed; top: 98px; left: 0; right: 0; bottom: 0; overflow: auto; }
+  #main { padding: 16px 24px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  #main-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  .main-tab {
+    height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--field); color: var(--muted); font-size: 13px; font-weight: 700;
+  }
+  .main-tab.active { background: var(--accent); border-color: var(--accent); color: #0b1222; }
+  .baubles { display: flex; gap: 10px; flex-wrap: wrap; }
+  .bauble { flex: 1; min-width: 120px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .b-label { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+  .b-val { margin-top: 4px; font-size: 24px; font-weight: 700; }
+  .b-val.green { color: var(--green); }
+  .b-val.red { color: var(--red); }
+  #chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  .card-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .hint { font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; color: #6d7894; margin-left: 6px; }
+  #chart-wrap { position: relative; height: 220px; }
+  #chart-wrap canvas { width: 100%; height: 100%; display: block; }
+  .chart-empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 13px;
+  }
+  .sort-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .sort-btn svg { width: 16px; height: 16px; }
+  .sort { position: relative; }
+  .sort-menu {
+    display: none; position: absolute; left: 0; top: 40px; width: 240px; z-index: 30;
+    background: #121a2c; border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+    box-shadow: 0 14px 36px rgba(0,0,0,.45);
+  }
+  .sort.open .sort-menu { display: block; }
+  .sort-head { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); padding: 6px 10px 2px; }
+  .sort-menu button {
+    display: flex; width: 100%; text-align: left; gap: 8px; padding: 8px 10px; border: 0; border-radius: 7px;
+    background: transparent; color: var(--text); font-size: 12px; font-weight: 600;
+  }
+  .sort-menu button small { display: block; color: var(--muted); font-weight: 500; font-size: 10px; }
+  .sort-menu button.active, .sort-menu button:hover { background: var(--accent-dim); }
+  .pane-settings { display: none; }
+  #main[data-pane="settings"] .pane-history { display: none; }
+  #main[data-pane="settings"] .pane-settings { display: flex; }
+  .mode-settings {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    flex-direction: column; gap: 8px;
+  }
+  .mode-settings .row { max-width: 420px; }
+  .mode-settings .row label { color: var(--muted); }
+  #page-recorder {
+    display: none; position: fixed; top: 52px; left: 0; right: 0; bottom: 0; z-index: 1;
+    align-items: stretch; justify-content: center; flex-direction: column; gap: 10px;
+    color: var(--muted); text-align: center;
+  }
+  #recorder-note { margin: auto; padding: 32px; max-width: 46ch; }
+  #page-recorder h2 { color: var(--text); font-size: 20px; font-weight: 650; }
+  #page-recorder p { line-height: 1.5; }
+  #topbar-recorder { display: none; align-items: center; gap: 6px; min-width: 0; }
+  body.tab-recorder #topbar-recorder { display: flex; }
+  .rec-control {
+    width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; color: var(--text);
+  }
+  .rec-control.wide { width: auto; padding: 0 12px; font-size: 12px; }
+  .rec-control.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .rec-menu { position: relative; }
+  .rec-menu-btn { padding: 0 10px; background: transparent; border-color: transparent; font-weight: 700; }
+  .rec-menu.open .rec-menu-btn { background: var(--field); border-color: var(--border); }
+  .rec-pop {
+    display: none; position: absolute; top: 42px; left: 0; min-width: 160px; padding: 6px;
+    background: #121a2c; border: 1px solid var(--border); border-radius: 8px; z-index: 80;
+    box-shadow: 0 14px 36px rgba(0,0,0,.45);
+  }
+  .rec-menu.open .rec-pop { display: flex; flex-direction: column; }
+  .rec-pop button { height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text); text-align: left; padding: 0 10px; font-weight: 600; }
+  .rec-pop button:hover { background: var(--accent-dim); }
+  #rec-name { color: var(--muted); font-size: 12px; font-weight: 700; padding: 0 6px; white-space: nowrap; }
+  .side {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 50;
+    background: #0c1424; border-left: 1px solid var(--border);
+    display: none; flex-direction: column;
+  }
+  .side.open { display: flex; }
+  .side-head, .side-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .side-foot { border-bottom: 0; border-top: 1px solid var(--border); }
+  .side-head .title { font-weight: 700; }
+  .side-head button, .btn {
+    height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--field); color: var(--text); font-weight: 700; font-size: 12px;
+  }
+  .btn.primary { background: var(--accent-dim); border-color: #6f98e0; color: #f4f7ff; }
+  .cfg-tabs { display: flex; gap: 6px; padding: 10px 16px 0; overflow-x: auto; }
+  .cfg-tab {
+    height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: #162033;
+    color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .cfg-tab.active { color: var(--accent); border-color: #6f98e0; background: var(--accent-dim); }
+  .side-body { flex: 1; overflow: auto; padding: 8px 16px 16px; }
+  .sec { margin-top: 16px; }
+  .sec h3 { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .row label { font-size: 12px; color: var(--text); }
+  .row input, .row select {
+    height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--field); color: var(--text); padding: 0 10px;
+  }
+  .check { flex-direction: row; align-items: center; gap: 8px; }
+  .check input { width: 16px; height: 16px; }
+  #cfg-status { min-height: 16px; padding: 0 16px 8px; font-size: 12px; color: var(--green); }
+  .img-pick { display: flex; align-items: center; gap: 8px; }
+  .img-pick img, .img-empty {
+    width: 72px; height: 40px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border); background: #070b16;
+  }
+  .img-empty { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
+  .img-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+  .img-pick input { display: none; }
+  #pick-overlay {
+    position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column;
+    background: rgba(4, 8, 16, .92);
+  }
+  #pick-overlay.show { display: flex; }
+  #pick-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: var(--text); }
+  #pick-stage { position: relative; flex: 1; overflow: auto; }
+  #pick-shot { display: block; max-width: 100%; cursor: crosshair; user-select: none; }
+  #pick-rect { position: absolute; border: 2px solid #8eb7ff; background: rgba(142,183,255,.25); display: none; pointer-events: none; }
+  .dot-menu {
+    position: fixed; z-index: 80; min-width: 148px; padding: 4px; display: none;
+    background: #121a2c; border: 1px solid var(--border); border-radius: 8px;
+  }
+  .dot-menu.show { display: block; }
+  .dot-menu button {
+    display: block; width: 100%; text-align: left; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-weight: 600;
+  }
+  .dot-menu button.danger { color: var(--red); }
+  .dot-menu button:hover { background: var(--accent-dim); }
+  @media (max-width: 720px) {
+    #main { padding: 12px; }
+    .bauble { min-width: 100%; }
+    .brand span.long { display: none; }
+  }
+</style>
+</head>
+<body class="tab-run">
+<div id="topbar-app">
+  <div class="brand" title="Space Tycoon Bot"><b>ST</b><span class="long">Bot</span></div>
+  <div class="sep"></div>
+  <div class="app-tabs">
+    <button class="app-tab active" data-tab="run" type="button">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+      Run
+    </button>
+    <button class="app-tab" data-tab="modules" type="button">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="16" rx="1"/><rect x="16" y="4" width="5" height="16" rx="1"/></svg>
+      Modules
+    </button>
+    <button class="app-tab" data-tab="recorder" type="button">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+      Recorder
+    </button>
+  </div>
+  <div id="topbar-recorder">
+    <div class="sep"></div>
+    <button class="rec-control" id="rec-play" type="button" title="Play / Stop">&#9654;</button>
+    <button class="rec-control" id="rec-record" type="button" title="Record">&#9679;</button>
+    <button class="rec-control wide" id="lock-mouse" type="button">Lock Mouse</button>
+    <select class="field" id="play-mode" title="Playback">
+      <option value="once">Play Once</option>
+      <option value="loop">Loop</option>
+      <option value="times">Loop xTimes</option>
+    </select>
+    <div class="sep"></div>
+    <div class="rec-menu" id="rec-file">
+      <button class="rec-menu-btn" type="button">File</button>
+      <div class="rec-pop">
+        <button type="button" data-cmd="new">New Macro</button>
+        <button type="button" data-cmd="open">Open</button>
+        <button type="button" data-cmd="import">Import</button>
+        <button type="button" data-cmd="save">Save</button>
+        <button type="button" data-cmd="saveAs">Save As</button>
+      </div>
+    </div>
+    <span id="rec-name">No macro</span>
+  </div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="btn-config" type="button" title="Config">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+</div>
+<div id="topbar-run">
+  <select class="field" id="mode" title="Mode">
+    <option disabled>- MODE -</option>
+    <option selected>Prestige</option>
+  </select>
+  <div class="sep"></div>
+  <button id="btn-start" type="button">
+    <svg id="ic-play" fill="currentColor" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+    <svg id="ic-stop" fill="currentColor" viewBox="0 0 24 24" style="display:none"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+    <span id="start-label">Start</span>
+  </button>
+  <div class="sep"></div>
+  <button id="btn-areas" type="button" title="Which zones to farm">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9 16.5,13.5 18.5,21 12,17 5.5,21 7.5,13.5 2,9 9,9"/></svg>
+    Areas
+  </button>
+  <label class="shard-field" title="Prestige when shards reach this. Examples: 4000, 1.02B, 252.02T, 5.05e150">
+    <span>Shards</span>
+    <input id="ms-shards" type="text" spellcheck="false" autocomplete="off" value="4000"/>
+  </label>
+  <div class="topbar-toggles">
+    <button class="tog" id="tog-fr" type="button" title="Force Restart — on failure, leave to the lobby and rejoin.">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="tog on" id="tog-food" type="button" title="Food — six foods, one switch for now.">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3c-2 3-6 4-6 9a6 6 0 0 0 12 0c0-5-4-6-6-9z"/><path d="M12 13v8"/></svg>
+    </button>
+    <button class="tog on" id="tog-ms" type="button" title="Manual Strength — on buys upgrades. Off just hits.">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19V10"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19V8"/></svg>
+    </button>
+  </div>
+</div>
+<div id="area-pop">
+  <div class="area-card" role="dialog" aria-label="Areas">
+    <h2>Areas</h2>
+    <p class="sub">Checked zones are mined, starting at the first box you turn on. A checked zone is not skipped. The only skip is forward: the next checked zone is already unlocked and your stone covers that unlock. Several can be passed when each next one is already open and the stone is there too. A zone that is off is not mined. If every box is off, the bot stays on the hub rock.</p>
+    <table class="area-table">
+      <thead><tr id="area-head"><th></th></tr></thead>
+      <tbody>
+        <tr id="area-farm"><td class="lbl">Farm</td></tr>
+      </tbody>
+    </table>
+    <div class="area-foot"><button class="btn primary" type="button" id="area-close">Close</button></div>
+  </div>
+</div>
+<div id="page-run">
+  <div id="main" data-pane="history">
+    <div id="main-tabs">
+      <button class="main-tab active" type="button" data-pane="history">History</button>
+      <button class="main-tab" type="button" data-pane="settings">Mode Settings</button>
+    </div>
+    <div class="baubles pane-history">
+      <div class="bauble"><div class="b-label">Prestiges</div><div class="b-val green" id="stat-count">—</div></div>
+      <div class="bauble"><div class="b-label">Total Shards</div><div class="b-val" id="stat-total">—</div></div>
+      <div class="bauble"><div class="b-label">Avg Shards</div><div class="b-val" id="stat-avg-shards">—</div></div>
+      <div class="bauble"><div class="b-label">Avg Time</div><div class="b-val" id="stat-avg">—</div></div>
+      <div class="bauble"><div class="b-label">Best Time</div><div class="b-val green" id="stat-best">—</div></div>
+    </div>
+    <div id="chart-card" class="pane-history">
+      <div class="card-title">
+        <div class="sort" id="chart-sort">
+          <button class="sort-btn" id="sort-btn" type="button" title="Sort graph">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M7 12h10"/><path d="M10 17h4"/></svg>
+          </button>
+          <div class="sort-menu">
+            <div class="sort-head">Range</div>
+            <button type="button" class="active" data-filter="all">All time<small>Every recorded run</small></button>
+            <button type="button" data-filter="session">This session<small>Since this bot launch</small></button>
+            <button type="button" data-filter="today">Today<small>Since midnight</small></button>
+            <div class="sort-head">Type</div>
+            <button type="button" class="active" data-kind="all">All runs<small>Full + resumed</small></button>
+            <button type="button" data-kind="full">Full prestiges<small>Started from zero</small></button>
+            <button type="button" data-kind="resumed">Resumed<small>Started with progress already on you</small></button>
+          </div>
+        </div>
+        <span>Prestige History<span class="hint">Right-click a dot</span></span>
+      </div>
+      <div id="chart-wrap">
+        <canvas id="chart"></canvas>
+        <div class="chart-empty" id="chart-empty">No prestiges yet</div>
+        <div id="chart-tip" style="display:none;position:absolute;pointer-events:none;background:#121a2c;border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;"></div>
+      </div>
+      <p id="run-data" style="margin-top:8px;color:var(--muted);font-size:12px;min-height:16px;"></p>
+    </div>
+    <div class="mode-settings pane-settings">
+      <div class="b-label">Hub Rock</div>
+      <p>Checked zones are farmed in order from the first box. A zone is skipped only when the next checked one is already unlocked and your stone covers that unlock. Prestige fires when shards reach the target on the top bar.</p>
+      <div class="row"><label>Click gap (ms)</label><input id="ms-gap" type="number" value="5"/></div>
+      <div class="row"><label>Click hold (ms)</label><input id="ms-hold" type="number" value="15"/></div>
+      <div class="row"><label>Manual strength repeats</label><input id="ms-repeat" type="number" value="15"/></div>
+      <div class="row"><label>Hit before upgrade (seconds)</label><input id="ms-every" type="number" value="60"/></div>
+      <button class="btn primary" type="button" id="mode-save">Save & Apply</button>
+      <p id="mode-status"></p>
+    </div>
+    <p id="live" class="pane-history" style="color:var(--muted);font-size:13px;">Waiting for Start</p>
+  </div>
+</div>
+<div id="page-modules">
+  <div class="mod-wrap">
+    <div class="mod-bar">
+      <button id="mod-btn-start" type="button">
+        <svg id="mod-ic-play" fill="currentColor" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+        <svg id="mod-ic-stop" fill="currentColor" viewBox="0 0 24 24" style="display:none"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        <span id="mod-start-label">Start Rolling</span>
+      </button>
+      <button class="btn" id="mod-btn-scan" type="button" title="Read the 3 slots on screen right now with EasyOCR">Scan Screen</button>
+      <span class="mod-status-pill" id="mod-status">Idle</span>
+      <span class="mod-status-pill" id="mod-rolls">Rolls: 0</span>
+      <div class="mod-timing">
+        <label title="Delay after clicking REROLL (ms)">Reroll (ms) <input id="mod-reroll-ms" type="number" min="100" max="3000" value="400"/></label>
+        <label title="Delay to verify LOCK click (ms)">Lock (ms) <input id="mod-lock-ms" type="number" min="100" max="3000" value="350"/></label>
+        <button class="btn primary" id="mod-save-timing" type="button">Save</button>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:12px;line-height:1.5;">
+      Open the <b>Modules</b> window in-game, pick the target module and minimum quality (1–99%) for each slot, then press <b>Start Rolling</b>. Matching unlocked slots are locked automatically; press <b>F9</b> or <b>Stop</b> anytime to abort.
+    </p>
+    <div class="mod-grid" id="mod-grid"></div>
+  </div>
+</div>
+<div id="page-recorder">
+  <iframe id="recorder-frame" title="Recorder" style="display:none;width:100%;height:100%;border:0"></iframe>
+  <div id="recorder-note">
+    <h2>Recorder</h2>
+    <p>Same macro engine as MT2, mounted at /me when the bot is running. Prestige has no macros yet.</p>
+  </div>
+</div>
+<aside class="side" id="config">
+  <div class="side-head">
+    <span class="title">Config</span>
+    <button type="button" id="cfg-close">Close</button>
+  </div>
+  <div class="cfg-tabs" id="cfg-tabs"></div>
+  <div class="side-body" id="cfg-body"></div>
+  <div id="cfg-status"></div>
+  <div class="side-foot">
+    <button class="btn" type="button" id="cfg-reload">Reload</button>
+    <button class="btn primary" type="button" id="cfg-save">Save & Apply</button>
+  </div>
+</aside>
+<div class="dot-menu" id="dot-menu">
+  <button type="button" id="dot-info">Run Data</button>
+  <button type="button" class="danger" id="dot-delete">Delete Run</button>
+</div>
+<div id="pick-overlay">
+  <div id="pick-bar">
+    <span id="pick-hint">Drag a box around the image</span>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="pick-cancel">Cancel</button>
+    <button class="btn primary" type="button" id="pick-save">Save</button>
+  </div>
+  <div id="pick-stage">
+    <img id="pick-shot" alt="">
+    <div id="pick-rect"></div>
+  </div>
+</div>
+<script>
+const KEYS = ["F2","F4","F5","F6","F8","F9","1","2","I","F","W","A","S","D","SPACE","SHIFT","CTRL","L"];
+const DEFAULTS = {
+  IN_GAME_CHECK_TYPE: "image",
+  GAME_DETECT_IMAGE: "images/1920x1080_inGame.png",
+  GAME_DETECT_DIFF: 5,
+  IN_GAME_CHECK_TOL: 10,
+  DISABLE_OVERLAYS: false,
+  USER_SENS_H: 17,
+  USER_SENS_V: 17,
+  BOT_START_BINDING: "F8",
+  BOT_STOP_BINDING: "F9",
+  MENU_TOGGLE_BINDING: "F4",
+  PICKAXE_EQUIP_BINDING: "F",
+  WEAPON_1_BINDING: "1",
+  MONITOR_ITEM_BINDING: "2",
+  FOOD_KEY: "I",
+  FOOD_ENABLED: true,
+  MANUAL_STRENGTH: true,
+  FORWARD_BINDING: "W",
+  BACKWARD_BINDING: "S",
+  LEFT_BINDING: "A",
+  RIGHT_BINDING: "D",
+  JUMP_BINDING: "SPACE",
+  SPRINT_BINDING: "SHIFT",
+  CROUCH_BINDING: "CTRL",
+  RECORDER_RECORD_BINDING: "F5",
+  RECORDER_PLAY_BINDING: "F6",
+  RECORDER_SMOOTH_MOVE_KEY: "L",
+  PICK_KEY: "F2",
+  ROUTE_REDO_LIMIT: 5,
+  UI_CLICK_SETTLE: 250,
+  UI_BTN_SETTLE: 250,
+  MS_CLICK_GAP_MS: 5,
+  MS_CLICK_HOLD_MS: 15,
+  MS_REPEAT: 15,
+  PRESTIGE_SHARD_THRESHOLD: 4000,
+  HIT_BEFORE_UPGRADE_SECONDS: 60,
+  ZONE_UNLOCKED: "",
+  ZONE_FARM: "astra,lumora,frostfall,cinderwaste",
+  DEBUG_OVERLAY: true,
+  FORCE_NOTINGAME_WAIT: 120,
+  FORCE_MENU_TIMEOUT: 60,
+  STONE_ICON_MISSING_WAIT: 3,
+  MENU_RESUME_JOIN_WAIT: 120,
+  FORCE_PLAY_SETTLE: 5,
+  FORCE_MENU_LOGO_IMAGE: "images/1920x1080_menuLogo.png",
+  FORCE_GAME_LOGO_IMAGE: "images/1920x1080_gameLogo.png",
+  FORCE_MAP_CODE: "",
+  FORCE_MAP_SEARCH_TIMEOUT: 30,
+  FORCE_MAP_SEARCH_ATTEMPTS: 3,
+  FORCE_SELECT_TIMEOUT: 30,
+  FORCE_TITLE_TIMEOUT: 30,
+  FORCE_OCR_PLAY_ALIASES: "play",
+  FORCE_OCR_TITLE_ALIASES: "space tycoon",
+  FORCE_OCR_SEARCH_ALIASES: "search discover,search,discover",
+  FORCE_OCR_SELECT_ALIASES: "select",
+  FORCE_SEARCH_ICON_CLICK: "0,0",
+  FORCE_SEARCH_CLICK: "0,0",
+  FORCE_GAME_BILLBOARD_CLICK: "0,0",
+  FORCE_SELECT_CLICK: "0,0",
+  SAVE_DEBUG_CROPS: false
+};
+const TABS = [
+  {id:"general", label:"General", sections:[
+    {title:"In-Game Check", rows:[
+      ["IN_GAME_CHECK_TYPE","In-Game check type","select",["Image|image","Pixel Check|pixel"]],
+      ["GAME_DETECT_IMAGE","In-game image","image"],
+      ["GAME_DETECT_DIFF","Image match tolerance (%)","number"],
+      ["IN_GAME_CHECK_TOL","Pixel check tolerance (%)","number"]
+    ]},
+    {title:"Overlays", rows:[
+      ["DISABLE_OVERLAYS","Disable overlays","bool"],
+      ["DEBUG_OVERLAY","Debug overlay (OCR and state)","bool"]
+    ]},
+    {title:"Fortnite Sensitivity", rows:[
+      ["USER_SENS_H","Horizontal sensitivity","number"],
+      ["USER_SENS_V","Vertical sensitivity","number"]
+    ]},
+    {title:"Run Keybinds", rows:[
+      ["BOT_START_BINDING","Start Bot"],["BOT_STOP_BINDING","Stop Bot"],
+      ["MENU_TOGGLE_BINDING","Monitor Menu"],["PICKAXE_EQUIP_BINDING","Pickaxe"],
+      ["WEAPON_1_BINDING","Weapon 1"],["MONITOR_ITEM_BINDING","Monitor Item"],
+      ["FOOD_KEY","Food"],
+      ["FORWARD_BINDING","Forwards"],["BACKWARD_BINDING","Backwards"],
+      ["LEFT_BINDING","Left"],["RIGHT_BINDING","Right"],
+      ["JUMP_BINDING","Jump"],["SPRINT_BINDING","Sprint"],["CROUCH_BINDING","Crouch"]
+    ].map(([k,l]) => [k,l,"key"])},
+    {title:"Recorder Keybinds", rows:[
+      ["RECORDER_RECORD_BINDING","Recorder Record"],
+      ["RECORDER_PLAY_BINDING","Recorder Play / Stop"],
+      ["RECORDER_SMOOTH_MOVE_KEY","Recorder Smooth Move (hold)"],
+      ["PICK_KEY","Screen Pick Key"]
+    ].map(([k,l]) => [k,l,"key"])}
+  ]},
+  {id:"fine", label:"Fine-Tuning", sections:[
+    {title:"Run", rows:[["ROUTE_REDO_LIMIT","Route retry limit","number"]]},
+    {title:"Performance", rows:[
+      ["UI_CLICK_SETTLE","Wait after UI clicks (ms)","number"],
+      ["UI_BTN_SETTLE","Wait after menu clicks (ms)","number"]
+    ]}
+  ]},
+  {id:"fr", label:"Force Restart", sections:[
+    {title:"Recovery", rows:[
+      ["FORCE_NOTINGAME_WAIT","Not in game: wait up to (seconds)","number"],
+      ["FORCE_MENU_TIMEOUT","Lobby menu search (seconds)","number"],
+      ["STONE_ICON_MISSING_WAIT","In-game missing before recovery (seconds)","number"],
+      ["MENU_RESUME_JOIN_WAIT","Join wait after play (seconds)","number"],
+      ["FORCE_PLAY_SETTLE","Wait after confirmed before play (seconds)","number"]
+    ]},
+    {title:"Selected game", rows:[["FORCE_MENU_LOGO_IMAGE","Lobby logo image","image"]]},
+    {title:"Wrong game / map search", rows:[
+      ["FORCE_GAME_LOGO_IMAGE","Game logo image","image"],
+      ["FORCE_MAP_CODE","Island code","text"],
+      ["FORCE_MAP_SEARCH_TIMEOUT","Logo wait (seconds)","number"],
+      ["FORCE_MAP_SEARCH_ATTEMPTS","Full search attempts","number"],
+      ["FORCE_SELECT_TIMEOUT","SELECT wait (seconds)","number"],
+      ["FORCE_TITLE_TIMEOUT","Title wait (seconds)","number"],
+      ["FORCE_SEARCH_ICON_CLICK","Search icon click x,y","text"],
+      ["FORCE_SEARCH_CLICK","Search field click x,y","text"],
+      ["FORCE_GAME_BILLBOARD_CLICK","First result tile x,y","text"],
+      ["FORCE_SELECT_CLICK","SELECT click x,y","text"]
+    ]},
+    {title:"Lobby OCR aliases", rows:[
+      ["FORCE_OCR_PLAY_ALIASES","PLAY aliases","text"],
+      ["FORCE_OCR_TITLE_ALIASES","Title aliases","text"],
+      ["FORCE_OCR_SEARCH_ALIASES","Search aliases","text"],
+      ["FORCE_OCR_SELECT_ALIASES","SELECT aliases","text"]
+    ]}
+  ]},
+  {id:"data", label:"Data", sections:[
+    {title:"Debug", rows:[["SAVE_DEBUG_CROPS","Save debug crops","bool"]]}
+  ]}
+];
+let cfg = Object.assign({}, DEFAULTS);
+let cfgTab = "general";
+function keySelect(key, value) {
+  const opts = KEYS.map(k => `<option ${k===value?"selected":""}>${k}</option>`).join("");
+  return `<select data-key="${key}">${opts}</select>`;
+}
+function renderConfig() {
+  document.getElementById("cfg-tabs").innerHTML = TABS.map(t =>
+    `<button class="cfg-tab ${t.id===cfgTab?"active":""}" type="button" data-tab="${t.id}">${t.label}</button>`
+  ).join("");
+  const tab = TABS.find(t => t.id === cfgTab);
+  document.getElementById("cfg-body").innerHTML = tab.sections.map(sec => {
+    const rows = sec.rows.map(([key,label,type,choices]) => {
+      const val = cfg[key];
+      if (type === "bool") return `<div class="row check"><input type="checkbox" data-key="${key}" ${val?"checked":""}/><label>${label}</label></div>`;
+      if (type === "key") return `<div class="row"><label>${label}</label>${keySelect(key, val)}</div>`;
+      if (type === "select") {
+        const opts = choices.map(c => { const [n,v] = c.split("|"); return `<option value="${v}" ${v===val?"selected":""}>${n}</option>`; }).join("");
+        return `<div class="row"><label>${label}</label><select data-key="${key}">${opts}</select></div>`;
+      }
+      if (type === "image") {
+        const name = val ? String(val).split("/").pop() : "Not set";
+        const thumb = val
+          ? `<img src="/api/image?path=${encodeURIComponent(val)}" alt="">`
+          : `<span class="img-empty">None</span>`;
+        return `<div class="row"><label>${label}</label><div class="img-pick">${thumb}<span class="img-name">${name}</span><input type="hidden" data-key="${key}" value="${val || ""}"/><button class="btn img-pick-btn" type="button" data-pick="${key}">Pick</button><button class="btn img-clear-btn" type="button" data-clear="${key}">Clear</button></div></div>`;
+      }
+      return `<div class="row"><label>${label}</label><input type="${type}" data-key="${key}" value="${val}"/></div>`;
+    }).join("");
+    return `<section class="sec"><h3>${sec.title}</h3>${rows}</section>`;
+  }).join("");
+}
+function readForm() {
+  document.querySelectorAll("#cfg-body [data-key]").forEach(el => {
+    const key = el.dataset.key;
+    if (el.type === "checkbox") cfg[key] = el.checked;
+    else if (el.type === "number") cfg[key] = Number(el.value);
+    else cfg[key] = el.value;
+  });
+}
+document.getElementById("cfg-tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-tab]");
+  if (!btn) return;
+  readForm();
+  cfgTab = btn.dataset.tab;
+  renderConfig();
+});
+let pickKey = "";
+let pickDrag = null;
+let pickMode = "idle";
+function pickPoint(e) {
+  const img = document.getElementById("pick-shot");
+  const r = img.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (img.naturalWidth / r.width);
+  const y = (e.clientY - r.top) * (img.naturalHeight / r.height);
+  return [Math.max(0, Math.min(img.naturalWidth, x)), Math.max(0, Math.min(img.naturalHeight, y))];
+}
+function showPickRect() {
+  const img = document.getElementById("pick-shot");
+  const rect = document.getElementById("pick-rect");
+  if (!pickDrag) { rect.style.display = "none"; return; }
+  const r = img.getBoundingClientRect();
+  const stage = document.getElementById("pick-stage").getBoundingClientRect();
+  const sx = r.width / img.naturalWidth;
+  const sy = r.height / img.naturalHeight;
+  const x1 = Math.min(pickDrag.x1, pickDrag.x2), y1 = Math.min(pickDrag.y1, pickDrag.y2);
+  const x2 = Math.max(pickDrag.x1, pickDrag.x2), y2 = Math.max(pickDrag.y1, pickDrag.y2);
+  rect.style.display = "block";
+  rect.style.left = (r.left - stage.left + document.getElementById("pick-stage").scrollLeft + x1 * sx) + "px";
+  rect.style.top = (r.top - stage.top + document.getElementById("pick-stage").scrollTop + y1 * sy) + "px";
+  rect.style.width = Math.max(1, (x2 - x1) * sx) + "px";
+  rect.style.height = Math.max(1, (y2 - y1) * sy) + "px";
+}
+function lockPickBox() {
+  pickMode = "locked";
+  document.getElementById("pick-hint").textContent = "Box set. Press Save. Cancel clears it.";
+  showPickRect();
+}
+async function startPick(key) {
+  pickKey = key;
+  pickDrag = null;
+  pickMode = "idle";
+  document.getElementById("pick-hint").textContent = "Click one corner, move, click the other.";
+  const prep = await fetch("/blockly/picker/prepare", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "box" })
+  }).then(r => r.json()).catch(() => ({ ok: false }));
+  if (!prep.ok) {
+    document.getElementById("cfg-status").textContent = prep.error || "Pick failed";
+    return;
+  }
+  document.getElementById("cfg-status").textContent = "Press " + (prep.key || "F2") + ", then drag a box";
+  for (let i = 0; i < 240; i++) {
+    await new Promise(r => setTimeout(r, 500));
+    const st = await fetch("/blockly/picker/status").then(r => r.json()).catch(() => ({ state: "error" }));
+    if (st.state === "captured") break;
+    if (st.state === "error" || st.state === "idle") {
+      document.getElementById("cfg-status").textContent = st.error || "Pick cancelled";
+      return;
+    }
+    if (i === 239) { document.getElementById("cfg-status").textContent = "Pick timed out"; return; }
+  }
+  const img = document.getElementById("pick-shot");
+  img.src = "/blockly/picker/shot?t=" + Date.now();
+  document.getElementById("pick-overlay").classList.add("show");
+  showPickRect();
+}
+document.getElementById("cfg-body").addEventListener("click", (e) => {
+  const pick = e.target.closest("[data-pick]");
+  if (pick) { startPick(pick.dataset.pick); return; }
+  const clear = e.target.closest("[data-clear]");
+  if (!clear) return;
+  readForm();
+  cfg[clear.dataset.clear] = "";
+  renderConfig();
+});
+document.getElementById("pick-shot").addEventListener("mousedown", (e) => {
+  if (!document.getElementById("pick-overlay").classList.contains("show")) return;
+  const [x, y] = pickPoint(e);
+  if (pickMode === "locked") {
+    e.preventDefault();
+    return;
+  }
+  if (pickMode === "follow") {
+    pickDrag.x2 = x;
+    pickDrag.y2 = y;
+    lockPickBox();
+    e.preventDefault();
+    return;
+  }
+  pickMode = "follow";
+  pickDrag = { x1: x, y1: y, x2: x, y2: y };
+  document.getElementById("pick-hint").textContent = "Move, then click the other corner.";
+  showPickRect();
+  e.preventDefault();
+});
+window.addEventListener("mousemove", (e) => {
+  if (pickMode !== "follow" || !pickDrag || !document.getElementById("pick-overlay").classList.contains("show")) return;
+  const [x, y] = pickPoint(e);
+  pickDrag.x2 = x;
+  pickDrag.y2 = y;
+  showPickRect();
+});
+window.addEventListener("mouseup", (e) => {
+  if (pickMode !== "follow" || !pickDrag) return;
+  const img = document.getElementById("pick-shot");
+  const r = img.getBoundingClientRect();
+  const scale = img.naturalWidth / Math.max(1, r.width);
+  const [x, y] = pickPoint(e);
+  const moved = Math.hypot(x - pickDrag.x1, y - pickDrag.y1) / scale;
+  if (moved > 12) {
+    pickDrag.x2 = x;
+    pickDrag.y2 = y;
+    lockPickBox();
+  }
+});
+document.getElementById("pick-cancel").onclick = async () => {
+  if (pickDrag) {
+    pickDrag = null;
+    pickMode = "idle";
+    showPickRect();
+    document.getElementById("pick-hint").textContent = "Click one corner, move, click the other.";
+    return;
+  }
+  pickMode = "idle";
+  document.getElementById("pick-overlay").classList.remove("show");
+  await fetch("/blockly/picker/cancel", { method: "POST" }).catch(() => {});
+};
+document.getElementById("pick-save").onclick = async () => {
+  if (!pickDrag || !pickKey) return;
+  const box = [
+    Math.round(Math.min(pickDrag.x1, pickDrag.x2)),
+    Math.round(Math.min(pickDrag.y1, pickDrag.y2)),
+    Math.round(Math.max(pickDrag.x1, pickDrag.x2)),
+    Math.round(Math.max(pickDrag.y1, pickDrag.y2))
+  ];
+  if (box[2] - box[0] < 2 || box[3] - box[1] < 2) return;
+  const res = await fetch("/api/image/crop", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: pickKey, box })
+  }).then(r => r.json()).catch(() => ({ ok: false }));
+  document.getElementById("pick-overlay").classList.remove("show");
+  if (!res.ok) { document.getElementById("cfg-status").textContent = res.error || "Save failed"; return; }
+  readForm();
+  cfg[pickKey] = res.path;
+  renderConfig();
+  document.getElementById("cfg-status").textContent = "Picked " + res.path + " — Save & Apply";
+};
+document.getElementById("btn-config").onclick = () => {
+  document.getElementById("config").classList.toggle("open");
+  document.getElementById("btn-config").classList.toggle("active");
+};
+document.getElementById("cfg-close").onclick = () => {
+  document.getElementById("config").classList.remove("open");
+  document.getElementById("btn-config").classList.remove("active");
+};
+document.getElementById("cfg-save").onclick = async () => {
+  readForm();
+  localStorage.setItem("st-config", JSON.stringify(cfg));
+  try {
+    await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+  } catch (e) {}
+  document.getElementById("cfg-status").textContent = "Saved";
+};
+function modePayload() {
+  return {
+    MS_CLICK_GAP_MS: Number(document.getElementById("ms-gap").value),
+    MS_CLICK_HOLD_MS: Number(document.getElementById("ms-hold").value),
+    MS_REPEAT: Number(document.getElementById("ms-repeat").value),
+    HIT_BEFORE_UPGRADE_SECONDS: Number(document.getElementById("ms-every").value),
+  };
+}
+let shardSaved = "4000";
+function shardCharsOk(raw) {
+  if (raw === "") return true;
+  const s = String(raw).replace(/\s/g, "");
+  return /^[+-]?\d*(?:[.,]\d*)?(?:[eE][+-]?\d*)?$/.test(s)
+    || /^[+-]?\d+(?:[.,]\d+)?[a-zA-Z]{0,2}$/.test(s);
+}
+function parseShard(raw) {
+  const s = String(raw || "").trim().replace(/,/g, "").replace(/\s/g, "");
+  if (!s) return null;
+  if (/^[+-]?\d+(?:\.\d+)?[eE][+-]?\d+$/.test(s)) {
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  const m = s.match(/^([+-]?\d+(?:\.\d+)?)([a-zA-Z]{0,2})$/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n) || n < 0) return null;
+  const suf = (m[2] || "").toLowerCase();
+  if (!suf) return n;
+  const single = {k: 3, m: 6, b: 9, t: 12};
+  if (suf.length === 1) return single[suf] == null ? null : n * Math.pow(10, single[suf]);
+  if (!/^[a-z]{2}$/.test(suf)) return null;
+  const index = (suf.charCodeAt(0) - 97) * 26 + (suf.charCodeAt(1) - 97);
+  return n * Math.pow(10, 15 + index * 3);
+}
+function commitShards() {
+  const input = document.getElementById("ms-shards");
+  const text = input.value.trim();
+  const value = parseShard(text);
+  if (value == null) {
+    input.value = shardSaved;
+    return;
+  }
+  shardSaved = text;
+  input.value = text;
+  cfg.PRESTIGE_SHARD_TEXT = text;
+  cfg.PRESTIGE_SHARD_THRESHOLD = value;
+  localStorage.setItem("st-config", JSON.stringify(cfg));
+  fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ PRESTIGE_SHARD_TEXT: text, PRESTIGE_SHARD_THRESHOLD: value }),
+  }).catch(() => {});
+}
+document.getElementById("ms-shards").addEventListener("input", () => {
+  const input = document.getElementById("ms-shards");
+  if (shardCharsOk(input.value)) return;
+  input.value = shardSaved;
+});
+document.getElementById("ms-shards").addEventListener("change", commitShards);
+document.getElementById("ms-shards").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+});
+function applyMode(src) {
+  const map = [
+    ["ms-gap", "MS_CLICK_GAP_MS"],
+    ["ms-hold", "MS_CLICK_HOLD_MS"],
+    ["ms-repeat", "MS_REPEAT"],
+    ["ms-every", "HIT_BEFORE_UPGRADE_SECONDS"],
+  ];
+  map.forEach(([id, key]) => {
+    if (src[key] != null) document.getElementById(id).value = src[key];
+  });
+  const shown = src.PRESTIGE_SHARD_TEXT || (src.PRESTIGE_SHARD_THRESHOLD != null ? String(src.PRESTIGE_SHARD_THRESHOLD) : "");
+  if (shown) {
+    shardSaved = String(shown);
+    document.getElementById("ms-shards").value = shardSaved;
+  }
+}
+applyMode(cfg);
+const AREA_ZONES = [
+  {id: "astra", label: "Astra"},
+  {id: "lumora", label: "Lumora"},
+  {id: "frostfall", label: "Frostfall"},
+  {id: "cinderwaste", label: "Cinderwaste"},
+  {id: "voidsedge", label: "Voids Edge"},
+  {id: "unknown", label: "?"},
+];
+function areaSet(raw) {
+  return new Set(String(raw || "").split(",").map(s => s.trim()).filter(Boolean));
+}
+function paintAreas() {
+  const farm = areaSet(cfg.ZONE_FARM);
+  document.querySelectorAll("#area-farm input").forEach(el => { el.checked = farm.has(el.dataset.zone); });
+}
+function saveAreas() {
+  const farm = [];
+  document.querySelectorAll("#area-farm input").forEach(el => { if (el.checked) farm.push(el.dataset.zone); });
+  cfg.ZONE_FARM = farm.join(",");
+  localStorage.setItem("st-config", JSON.stringify(cfg));
+  fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ZONE_FARM: cfg.ZONE_FARM }),
+  }).catch(() => {});
+}
+(function buildAreas() {
+  const head = document.getElementById("area-head");
+  const frow = document.getElementById("area-farm");
+  AREA_ZONES.forEach(z => {
+    const th = document.createElement("th");
+    th.textContent = z.label;
+    head.appendChild(th);
+    const ftd = document.createElement("td");
+    const fcb = document.createElement("input");
+    fcb.type = "checkbox";
+    fcb.dataset.zone = z.id;
+    fcb.addEventListener("change", saveAreas);
+    ftd.appendChild(fcb);
+    frow.appendChild(ftd);
+  });
+  paintAreas();
+})();
+document.getElementById("btn-areas").onclick = () => {
+  paintAreas();
+  document.getElementById("area-pop").classList.add("show");
+  document.getElementById("btn-areas").classList.add("open");
+};
+document.getElementById("area-close").onclick = () => {
+  document.getElementById("area-pop").classList.remove("show");
+  document.getElementById("btn-areas").classList.remove("open");
+};
+document.getElementById("area-pop").onclick = (e) => {
+  if (e.target.id === "area-pop") document.getElementById("area-close").click();
+};
+document.getElementById("mode-save").onclick = async () => {
+  Object.assign(cfg, modePayload());
+  localStorage.setItem("st-config", JSON.stringify(cfg));
+  try {
+    await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(modePayload()) });
+  } catch (e) {}
+  document.getElementById("mode-status").textContent = "Saved";
+};
+async function poll() {
+  try {
+    const res = await fetch("/api/state");
+    if (!res.ok) return;
+    const s = await res.json();
+    const stone = s.stone ? `stone ${s.stone}` : "stone —";
+    const shards = s.shards ? `shards ${s.shards}` : "shards —";
+    document.getElementById("live").textContent = `${s.status || "Waiting"} · ${stone} · ${shards}`;
+    setRunning(!!s.running);
+  } catch (e) {}
+  try {
+    const res = await fetch("/api/runs");
+    if (!res.ok) return;
+    const data = await res.json();
+    runs = Array.isArray(data.runs) ? data.runs : [];
+    paintStats();
+    draw();
+  } catch (e) {}
+}
+setInterval(poll, 1000);
+poll();
+document.getElementById("cfg-reload").onclick = () => {
+  fetch("/api/config").then(r => r.ok ? r.json() : null).then(data => {
+    cfg = Object.assign({}, DEFAULTS, data || {});
+    localStorage.setItem("st-config", JSON.stringify(cfg));
+    renderConfig();
+    applyMode(cfg);
+    paintAreas();
+    document.getElementById("tog-food").classList.toggle("on", !!cfg.FOOD_ENABLED);
+    document.getElementById("tog-ms").classList.toggle("on", cfg.MANUAL_STRENGTH !== false);
+    document.getElementById("cfg-status").textContent = "Reloaded";
+  }).catch(() => {});
+};
+renderConfig();
+
+document.querySelectorAll(".app-tab").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll(".app-tab").forEach(b => b.classList.toggle("active", b === btn));
+  document.body.classList.toggle("tab-run", btn.dataset.tab === "run");
+  document.body.classList.toggle("tab-modules", btn.dataset.tab === "modules");
+  document.body.classList.toggle("tab-recorder", btn.dataset.tab === "recorder");
+  if (btn.dataset.tab === "modules") pollModules();
+  armRecorderTab(btn.dataset.tab === "recorder");
+});
+document.querySelectorAll(".main-tab").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll(".main-tab").forEach(b => b.classList.toggle("active", b === btn));
+  document.getElementById("main").dataset.pane = btn.dataset.pane;
+});
+document.getElementById("btn-start").onclick = async () => {
+  const btn = document.getElementById("btn-start");
+  const on = !btn.classList.contains("stop");
+  try {
+    await fetch(on ? "/api/start" : "/api/stop", { method: "POST" });
+  } catch (e) {}
+  setRunning(on);
+};
+function setRunning(on) {
+  const btn = document.getElementById("btn-start");
+  btn.classList.toggle("stop", on);
+  document.getElementById("start-label").textContent = on ? "Stop" : "Start";
+  document.getElementById("ic-play").style.display = on ? "none" : "";
+  document.getElementById("ic-stop").style.display = on ? "" : "none";
+}
+function tog(id, key) {
+  const el = document.getElementById(id);
+  const saved = localStorage.getItem(key) === "1";
+  el.classList.toggle("on", saved);
+  el.onclick = () => {
+    const next = !el.classList.contains("on");
+    el.classList.toggle("on", next);
+    localStorage.setItem(key, next ? "1" : "0");
+  };
+}
+tog("tog-fr", "st-fr");
+(function () {
+  const food = document.getElementById("tog-food");
+  const ms = document.getElementById("tog-ms");
+  function showFood(on) { food.classList.toggle("on", !!on); }
+  function showMs(on) { ms.classList.toggle("on", !!on); }
+  showFood(!!cfg.FOOD_ENABLED);
+  showMs(cfg.MANUAL_STRENGTH !== false);
+  food.onclick = async () => {
+    const next = !food.classList.contains("on");
+    showFood(next);
+    cfg.FOOD_ENABLED = next;
+    localStorage.setItem("st-config", JSON.stringify(cfg));
+    try {
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ FOOD_ENABLED: next }),
+      });
+    } catch (e) {}
+  };
+  ms.onclick = async () => {
+    const next = !ms.classList.contains("on");
+    showMs(next);
+    cfg.MANUAL_STRENGTH = next;
+    localStorage.setItem("st-config", JSON.stringify(cfg));
+    try {
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ MANUAL_STRENGTH: next }),
+      });
+    } catch (e) {}
+  };
+  fetch("/api/config").then(r => r.ok ? r.json() : null).then(data => {
+    if (!data) return;
+    Object.assign(cfg, data);
+    if (data.MANUAL_STRENGTH == null) cfg.MANUAL_STRENGTH = true;
+    applyMode(cfg);
+    paintAreas();
+    showFood(!!cfg.FOOD_ENABLED);
+    showMs(cfg.MANUAL_STRENGTH !== false);
+    renderConfig();
+    localStorage.setItem("st-config", JSON.stringify(cfg));
+  }).catch(() => {});
+})();
+document.getElementById("sort-btn").onclick = (e) => {
+  e.stopPropagation();
+  document.getElementById("chart-sort").classList.toggle("open");
+};
+document.addEventListener("click", () => document.getElementById("chart-sort").classList.remove("open"));
+document.querySelectorAll(".sort-menu button").forEach(btn => btn.onclick = (e) => {
+  e.stopPropagation();
+  const group = btn.dataset.filter ? "filter" : "kind";
+  document.querySelectorAll(`.sort-menu button[data-${group}]`).forEach(b => b.classList.toggle("active", b === btn));
+  paintStats();
+  draw();
+});
+function sendRecorderCmd(cmd, extra = {}) {
+  const frame = document.getElementById("recorder-frame");
+  if (!frame || !frame.contentWindow) return;
+  frame.contentWindow.postMessage({ type: "recorder-cmd", cmd, ...extra }, "*");
+}
+function armRecorderTab(active) {
+  fetch("/me/api/tab", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ active: !!active }),
+  }).catch(() => {});
+  const frame = document.getElementById("recorder-frame");
+  if (!frame || !frame.contentWindow) return;
+  frame.contentWindow.postMessage({ type: "recorder-arm", active: !!active }, "*");
+}
+document.getElementById("rec-play").onclick = () => sendRecorderCmd("play");
+document.getElementById("rec-record").onclick = () => sendRecorderCmd("record");
+document.getElementById("lock-mouse").onclick = () => sendRecorderCmd("mouseLock");
+document.getElementById("play-mode").onchange = (e) => {
+  const value = e.target.value || "once";
+  sendRecorderCmd("playMode", { value });
+  if (value === "times") {
+    const raw = prompt("Loop count:", "5");
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n >= 1) sendRecorderCmd("playTimes", { value: n });
+  }
+};
+document.getElementById("rec-file").querySelector(".rec-menu-btn").onclick = (e) => {
+  e.stopPropagation();
+  document.getElementById("rec-file").classList.toggle("open");
+};
+document.querySelectorAll("#rec-file .rec-pop button[data-cmd]").forEach(btn => {
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    document.getElementById("rec-file").classList.remove("open");
+    sendRecorderCmd(btn.dataset.cmd);
+  };
+});
+document.addEventListener("click", () => document.getElementById("rec-file").classList.remove("open"));
+window.addEventListener("message", (ev) => {
+  const d = ev.data;
+  if (!d || d.type !== "recorder-ui") return;
+  const playBtn = document.getElementById("rec-play");
+  const recBtn = document.getElementById("rec-record");
+  const lockBtn = document.getElementById("lock-mouse");
+  const modeSel = document.getElementById("play-mode");
+  const nameEl = document.getElementById("rec-name");
+  if (playBtn) {
+    playBtn.innerHTML = d.running ? "&#9632;" : "&#9654;";
+    playBtn.disabled = !!d.playDisabled;
+  }
+  if (recBtn) {
+    recBtn.innerHTML = d.recording ? "&#9632;" : "&#9679;";
+    recBtn.disabled = !!d.recordDisabled;
+  }
+  if (lockBtn) lockBtn.classList.toggle("on", !!d.mouseLock);
+  if (modeSel && d.playMode) modeSel.value = d.playMode;
+  if (nameEl) nameEl.textContent = d.macroName || "No macro";
+});
+const canvas = document.getElementById("chart");
+let runs = [];
+let dotHits = [];
+let picked = null;
+function fmtTime(seconds) {
+  const s = Math.max(0, Number(seconds) || 0);
+  if (s < 60) return s.toFixed(1) + "s";
+  const m = Math.floor(s / 60);
+  return m + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+}
+function fmtShards(n) {
+  const v = Number(n) || 0;
+  const abs = Math.abs(v);
+  if (abs >= 1e12) return (v / 1e12).toFixed(2) + "T";
+  if (abs >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (abs >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  if (abs >= 1e3) return (v / 1e3).toFixed(1) + "k";
+  return String(Math.round(v));
+}
+function visibleRuns() {
+  const filter = document.querySelector(".sort-menu button[data-filter].active");
+  const kind = document.querySelector(".sort-menu button[data-kind].active");
+  const mode = filter ? filter.dataset.filter : "all";
+  const want = kind ? kind.dataset.kind : "all";
+  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+  return runs.filter(run => {
+    if (want !== "all" && run.kind !== want) return false;
+    if (mode === "today") return Number(run.at) >= startOfDay.getTime();
+    return true;
+  });
+}
+function paintStats() {
+  const list = visibleRuns();
+  const count = list.length;
+  const shards = list.reduce((sum, run) => sum + (Number(run.shards) || 0), 0);
+  const times = list.map(run => Number(run.seconds) || 0);
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  set("stat-count", count ? String(count) : "—");
+  set("stat-total", count ? fmtShards(shards) : "—");
+  set("stat-avg-shards", count ? fmtShards(shards / count) : "—");
+  set("stat-avg", count ? fmtTime(times.reduce((a, b) => a + b, 0) / count) : "—");
+  set("stat-best", count ? fmtTime(Math.min(...times)) : "—");
+}
+function draw() {
+  const wrap = document.getElementById("chart-wrap");
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = wrap.clientWidth * dpr;
+  canvas.height = wrap.clientHeight * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const list = visibleRuns();
+  document.getElementById("chart-empty").style.display = list.length ? "none" : "flex";
+  ctx.strokeStyle = "#243044";
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    const y = (h / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  dotHits = [];
+  if (!list.length) return;
+  const padX = 28, padTop = 22, padBot = 28;
+  const max = Math.max(...list.map(run => Number(run.seconds) || 0), 1);
+  const gap = list.length === 1 ? 0 : (w - padX * 2) / (list.length - 1);
+  const points = list.map((run, i) => {
+    const x = list.length === 1 ? w / 2 : padX + gap * i;
+    const y = padTop + (1 - (Number(run.seconds) || 0) / max) * (h - padTop - padBot);
+    return { x, y, run };
+  });
+  ctx.beginPath();
+  ctx.strokeStyle = "#8eb7ff";
+  ctx.lineWidth = 2;
+  points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+  ctx.stroke();
+  const showLabels = gap >= 64 || list.length === 1;
+  points.forEach(p => {
+    ctx.beginPath();
+    ctx.fillStyle = picked && picked.id === p.run.id ? "#f4f7ff" : "#5dcca0";
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    if (showLabels) {
+      ctx.fillStyle = "#e7ecf7";
+      ctx.font = "11px IBM Plex Sans, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(fmtTime(p.run.seconds) + " · " + fmtShards(p.run.shards), p.x, Math.max(12, p.y - 10));
+    }
+    dotHits.push(p);
+  });
+}
+draw();
+window.addEventListener("resize", draw);
+function nearestDot(x, y) {
+  let best = null, bestD = 18;
+  dotHits.forEach(p => {
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bestD) { best = p; bestD = d; }
+  });
+  return best;
+}
+document.getElementById("chart-wrap").addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const hit = nearestDot(e.clientX - rect.left, e.clientY - rect.top);
+  const tip = document.getElementById("chart-tip");
+  if (!hit) { tip.style.display = "none"; return; }
+  tip.style.display = "block";
+  tip.textContent = fmtTime(hit.run.seconds) + " · " + fmtShards(hit.run.shards) + " shards";
+  tip.style.left = Math.min(hit.x + 10, rect.width - 140) + "px";
+  tip.style.top = Math.max(4, hit.y - 28) + "px";
+});
+document.getElementById("chart-wrap").addEventListener("mouseleave", () => {
+  document.getElementById("chart-tip").style.display = "none";
+});
+document.getElementById("chart-wrap").addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const hit = nearestDot(e.clientX - rect.left, e.clientY - rect.top);
+  if (!hit) return;
+  picked = hit.run;
+  draw();
+  const menu = document.getElementById("dot-menu");
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 160) + "px";
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 80) + "px";
+  menu.classList.add("show");
+});
+document.getElementById("dot-info").onclick = (e) => {
+  e.stopPropagation();
+  if (!picked) return;
+  document.getElementById("run-data").textContent =
+    "Prestige #" + picked.id + " · " + fmtTime(picked.seconds) + " · " + fmtShards(picked.shards) + " shards";
+  document.getElementById("dot-menu").classList.remove("show");
+};
+document.getElementById("dot-delete").onclick = async (e) => {
+  e.stopPropagation();
+  if (!picked) return;
+  const id = picked.id;
+  picked = null;
+  document.getElementById("dot-menu").classList.remove("show");
+  try {
+    await fetch("/api/runs/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  } catch (err) {}
+  document.getElementById("run-data").textContent = "";
+  poll();
+};
+document.addEventListener("click", () => document.getElementById("dot-menu").classList.remove("show"));
+const recorderFrame = document.getElementById("recorder-frame");
+const recorderNote = document.getElementById("recorder-note");
+recorderFrame.onload = () => {
+  recorderNote.style.display = "none";
+  recorderFrame.style.display = "block";
+  armRecorderTab(document.body.classList.contains("tab-recorder"));
+  sendRecorderCmd("sync");
+};
+recorderFrame.onerror = () => {
+  recorderNote.innerHTML = "<h2>Recorder</h2><p style=\"color:#ff6b6b\">Nie można załadować edytora makr. Upewnij się, że bot jest uruchomiony (serwer Flask na porcie 7373). Jeśli otworzyłeś dashboard.html bezpośrednio jako plik, uruchom bot przez START.bat.</p>";
+  recorderNote.style.display = "block";
+  recorderFrame.style.display = "none";
+};
+recorderFrame.src = "/me/";
+recorderFrame.style.display = "block";
+recorderNote.style.display = "none";
+
+const DEFAULT_MODULES_CATALOG = [
+  "Alien Scavenger","Breaker Training","Celestial Barrage","Colossal Impact",
+  "Combat Training","Egg Hunter","Execution Protocol","Feral Bond",
+  "Frenzy Fang","Harvest Amplifier","Idle Studies","Key Seeker",
+  "Mining Scholar","Overcharged Core","Pack Leader","Pet Mentor",
+  "Pet Overdrive","Preemptive Strike","Quest Savant","Stardust Magnet",
+  "Thermal Shock","Universal Learner"
+];
+let modCatalog = DEFAULT_MODULES_CATALOG.slice();
+let modSlots = [
+  { module: "", min_quality: 89 },
+  { module: "", min_quality: 89 },
+  { module: "", min_quality: 89 }
+];
+let modBuilt = false;
+
+function buildModuleCards() {
+  const grid = document.getElementById("mod-grid");
+  const opts = [
+    `<option value="">— Skip this slot —</option>`,
+    `<option value="__any__">Any Module</option>`,
+    ...modCatalog.map(name => `<option value="${name}">${name}</option>`)
+  ].join("");
+  grid.innerHTML = [0, 1, 2].map(i => `
+    <div class="mod-card" data-slot="${i}">
+      <div class="mod-card-head">
+        <span class="mod-card-title">Slot ${i + 1}</span>
+        <span class="mod-lock-badge" id="mod-badge-${i}">—</span>
+      </div>
+      <div class="mod-field">
+        <label for="mod-sel-${i}">Target Module</label>
+        <select id="mod-sel-${i}" data-slot="${i}">${opts}</select>
+      </div>
+      <div class="mod-field">
+        <label for="mod-q-${i}">Min Quality (1–99%)</label>
+        <div class="mod-qrow">
+          <input id="mod-q-${i}" type="number" min="1" max="99" value="89" data-slot="${i}"/>
+          <div class="mod-presets">
+            <button type="button" data-slot="${i}" data-q="80">80+</button>
+            <button type="button" data-slot="${i}" data-q="85">85+</button>
+            <button type="button" data-slot="${i}" data-q="89">89+</button>
+            <button type="button" data-slot="${i}" data-q="95">95+</button>
+          </div>
+        </div>
+      </div>
+      <div class="mod-live" id="mod-live-${i}">
+        <div class="mod-live-top">
+          <span class="mod-live-name" id="mod-live-name-${i}">Waiting for scan</span>
+          <span class="mod-live-qual" id="mod-live-qual-${i}">—</span>
+        </div>
+        <div class="mod-live-sub" id="mod-live-sub-${i}">EasyOCR readout</div>
+      </div>
+    </div>
+  `).join("");
+
+  grid.querySelectorAll("select").forEach(sel => {
+    sel.addEventListener("change", () => {
+      const i = Number(sel.dataset.slot);
+      modSlots[i].module = sel.value;
+      saveModulesConfig();
+    });
+  });
+  grid.querySelectorAll('input[type="number"]').forEach(inp => {
+    inp.addEventListener("change", () => {
+      const i = Number(inp.dataset.slot);
+      let v = parseInt(inp.value, 10);
+      if (!Number.isFinite(v)) v = 89;
+      v = Math.max(1, Math.min(99, v));
+      inp.value = String(v);
+      modSlots[i].min_quality = v;
+      saveModulesConfig();
+    });
+  });
+  grid.querySelectorAll(".mod-presets button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.slot);
+      const q = Number(btn.dataset.q);
+      document.getElementById(`mod-q-${i}`).value = String(q);
+      modSlots[i].min_quality = q;
+      saveModulesConfig();
+    });
+  });
+  modBuilt = true;
+}
+
+function syncModulesInputs() {
+  for (let i = 0; i < 3; i++) {
+    const sel = document.getElementById(`mod-sel-${i}`);
+    const inp = document.getElementById(`mod-q-${i}`);
+    if (sel && document.activeElement !== sel) sel.value = modSlots[i].module || "";
+    if (inp && document.activeElement !== inp) inp.value = String(modSlots[i].min_quality ?? 89);
+  }
+}
+
+async function saveModulesConfig(includeTiming = false) {
+  const payload = { slots: modSlots };
+  if (includeTiming) {
+    payload.reroll_delay_ms = Number(document.getElementById("mod-reroll-ms").value) || 400;
+    payload.lock_delay_ms = Number(document.getElementById("mod-lock-ms").value) || 350;
+  }
+  try {
+    await fetch("/api/modules/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {}
+}
+
+function paintModulesState(st) {
+  if (!st) return;
+  if (Array.isArray(st.catalog) && st.catalog.length && st.catalog.join(",") !== modCatalog.join(",")) {
+    modCatalog = st.catalog.slice();
+    buildModuleCards();
+  } else if (!modBuilt) {
+    buildModuleCards();
+  }
+  if (Array.isArray(st.slots_config) && st.slots_config.length === 3) {
+    modSlots = st.slots_config.map(x => ({ module: x.module || "", min_quality: Number(x.min_quality) || 89 }));
+    syncModulesInputs();
+  }
+  const rerollInp = document.getElementById("mod-reroll-ms");
+  const lockInp = document.getElementById("mod-lock-ms");
+  if (st.reroll_delay_ms != null && document.activeElement !== rerollInp) rerollInp.value = st.reroll_delay_ms;
+  if (st.lock_delay_ms != null && document.activeElement !== lockInp) lockInp.value = st.lock_delay_ms;
+
+  const btn = document.getElementById("mod-btn-start");
+  const on = !!st.running;
+  btn.classList.toggle("stop", on);
+  document.getElementById("mod-start-label").textContent = on ? "Stop Rolling" : "Start Rolling";
+  document.getElementById("mod-ic-play").style.display = on ? "none" : "";
+  document.getElementById("mod-ic-stop").style.display = on ? "" : "none";
+
+  const statusEl = document.getElementById("mod-status");
+  statusEl.textContent = st.status || "Idle";
+  statusEl.classList.toggle("err", !!st.last_error);
+  statusEl.classList.toggle("ok", !st.last_error && String(st.status || "").startsWith("Done"));
+  document.getElementById("mod-rolls").textContent = `Rolls: ${Number(st.rolls) || 0}`;
+
+  const live = Array.isArray(st.live_slots) ? st.live_slots : [];
+  for (let i = 0; i < 3; i++) {
+    const r = live[i] || {};
+    const badge = document.getElementById(`mod-badge-${i}`);
+    const box = document.getElementById(`mod-live-${i}`);
+    const nameEl = document.getElementById(`mod-live-name-${i}`);
+    const qualEl = document.getElementById(`mod-live-qual-${i}`);
+    const subEl = document.getElementById(`mod-live-sub-${i}`);
+    if (!badge) continue;
+    badge.className = "mod-lock-badge" + (r.lock_state === "locked" ? " locked" : (r.lock_state === "unlocked" ? " unlocked" : ""));
+    badge.textContent = r.lock_state ? r.lock_state.toUpperCase() : "—";
+    nameEl.textContent = r.module || r.raw_name || "Waiting for scan";
+    qualEl.textContent = r.quality != null ? `${r.quality}%` : (r.raw_quality || "—");
+    box.classList.toggle("match", !!r.matched);
+    const parts = [];
+    if (r.raw_name && r.module && r.raw_name !== r.module) parts.push(`OCR: "${r.raw_name}"`);
+    if (r.matched) parts.push("MATCH");
+    subEl.textContent = parts.length ? parts.join(" · ") : "EasyOCR readout";
+  }
+}
+
+async function pollModules() {
+  try {
+    const res = await fetch("/api/modules/state");
+    if (!res.ok) return;
+    paintModulesState(await res.json());
+  } catch (e) {}
+}
+
+buildModuleCards();
+pollModules();
+setInterval(() => {
+  if (document.body.classList.contains("tab-modules")) pollModules();
+}, 750);
+
+document.getElementById("mod-btn-start").onclick = async () => {
+  const on = !document.getElementById("mod-btn-start").classList.contains("stop");
+  if (on) {
+    await saveModulesConfig(true);
+    const res = await fetch("/api/modules/start", { method: "POST" }).then(r => r.json()).catch(() => null);
+    if (res) paintModulesState(res);
+  } else {
+    const res = await fetch("/api/modules/stop", { method: "POST" }).then(r => r.json()).catch(() => null);
+    if (res) paintModulesState(res);
+  }
+};
+
+document.getElementById("mod-btn-scan").onclick = async () => {
+  document.getElementById("mod-status").textContent = "Scanning...";
+  try {
+    const res = await fetch("/api/modules/scan", { method: "POST" }).then(r => r.json());
+    if (res && res.state) paintModulesState(res.state);
+    if (res && !res.ok) {
+      const statusEl = document.getElementById("mod-status");
+      statusEl.textContent = res.error || "Scan failed";
+      statusEl.classList.add("err");
+    }
+  } catch (e) {}
+};
+
+document.getElementById("mod-save-timing").onclick = async () => {
+  await saveModulesConfig(true);
+  document.getElementById("mod-status").textContent = "Timing saved";
+};
+</script>
+</body>
+</html>
